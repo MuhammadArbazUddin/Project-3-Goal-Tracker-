@@ -1,77 +1,108 @@
 import { create } from "zustand";
-import type { Goal, DayTracking, GoalStore } from "../types";
+import API from "../services/api";
+import type { Goal, GoalStore, DayTracking } from "../types";
 
 export const useGoalStore = create<GoalStore>((set, get) => ({
   goals: [],
   currentGoal: null,
   dayTrackings: [],
 
-  // CREATE GOAL
-  createGoal: (goalName) => {
-    const newGoal: Goal = {
-      id: Date.now().toString(),
-      goalName,
-      createdAt: new Date().toISOString(),
-    };
+  fetchGoals: async () => {
+    const { data } = await API.get<Goal[]>("/goals");
+    set({ goals: data });
+  },
 
+  // Call this on your main Goal List page load!
+  fetchAllTrackings: async () => {
+    try {
+      const { data } = await API.get<DayTracking[]>("/tracking");
+      set({ dayTrackings: data });
+    } catch (error) {
+      console.error("Error fetching all trackings:", error);
+    }
+  },
+
+  createGoal: async (goalName: string) => {
+    const { data } = await API.post<Goal>("/goals", { goalName });
     set((state) => ({
-      goals: [...state.goals, newGoal],
-      currentGoal: newGoal,
+      goals: [...state.goals, data],
+      currentGoal: data,
     }));
-
-    return newGoal.id;
+    return data._id;
   },
 
-  // SET CURRENT GOAL
-  setCurrentGoal: (goalId) => {
-    const goal =
-      get().goals.find((g) => g.id === goalId) || null;
-
+  setCurrentGoal: async (goalId: string) => {
+    const goal = get().goals.find((g) => g._id === goalId) || null;
     set({ currentGoal: goal });
+
+    if (goal) {
+      const { data } = await API.get<DayTracking[]>(`/tracking/${goalId}`);
+      
+      set((state) => {
+        // FIX 1: Don't delete everything! 
+        // Keep tracking data for OTHER goals, remove old data for THIS goal only.
+        const otherGoalsData = state.dayTrackings.filter(
+          (t) => String(t.goalId) !== String(goalId)
+        );
+        
+        // Merge the preserved data with the new data for this goal
+        return { dayTrackings: [...otherGoalsData, ...data] };
+      });
+    }
   },
 
-  // UPDATE DAY STATUS
-  updateDayStatus: (date, status) => {
-    const { currentGoal, dayTrackings } = get();
+  updateDayStatus: async (date: string, status: string) => {
+    const { currentGoal } = get();
     if (!currentGoal) return;
 
-    const index = dayTrackings.findIndex(
-      (t) =>
-        t.goalId === currentGoal.id &&
-        t.date === date
-    );
+    try {
+      const { data } = await API.post("/tracking", {
+        goalId: currentGoal._id,
+        date: date, // Make sure this is "YYYY-MM-DD"
+        status: status
+      });
 
-    const updated = [...dayTrackings];
+      // FIX 2: Specific Update Logic
+      set((state) => {
+        // Check if we are updating an existing entry or adding a new one
+        const exists = state.dayTrackings.some(
+          (t) => t.date === date && String(t.goalId) === String(currentGoal._id)
+        );
 
-    if (index >= 0) {
-      updated[index] = {
-        ...updated[index],
-        status,
-      };
-    } else {
-      const newTracking: DayTracking = {
-        id: Date.now().toString(),
-        goalId: currentGoal.id,
-        date,
-        status,
-      };
-      updated.push(newTracking);
+        if (exists) {
+          // If it exists, map through and replace ONLY that specific item
+          return {
+            dayTrackings: state.dayTrackings.map((t) =>
+              (t.date === date && String(t.goalId) === String(currentGoal._id)) 
+                ? data 
+                : t
+            )
+          };
+        } else {
+          // If it doesn't exist, append it to the list
+          return {
+            dayTrackings: [...state.dayTrackings, data]
+          };
+        }
+      });
+    } catch (e) {
+      console.error("Save failed", e);
     }
-
-    set({ dayTrackings: updated });
   },
 
-  // GET TODAY STATUS
-  getTodayStatusByGoalId: (goalId) => {
-    const today = new Date()
-      .toISOString()
-      .split("T")[0];
+  getTodayStatusByGoalId: (goalId: string) => {
+    const today = new Date().toLocaleDateString('en-CA'); 
+    const trackings = get().dayTrackings;
 
-    const tracking = get().dayTrackings.find(
-      (t) =>
-        t.goalId === goalId &&
-        t.date === today
-    );
+    // Debugging (Optional)
+    // if (trackings.length > 0) {
+    //    console.log("Searching for:", goalId, "on", today);
+    // }
+
+    const tracking = trackings.find((t) => {
+      // Force string conversion for safe ID comparison
+      return String(t.goalId) === String(goalId) && t.date === today;
+    });
 
     return tracking?.status ?? null;
   },

@@ -1,77 +1,59 @@
-import { Check, X, Clock } from "lucide-react";
+import { useEffect } from "react";
 import { useGoalStore } from "../store/goalStore";
 import { useNavigate } from "react-router-dom";
 
 export const GoalList = () => {
-  const { goals, setCurrentGoal, getTodayStatusByGoalId } = useGoalStore();
+  const { goals, dayTrackings, fetchGoals, fetchAllTrackings, getTodayStatusByGoalId, setCurrentGoal } = useGoalStore();
   const navigate = useNavigate();
 
-  if (goals.length === 0) {
-    return (
-      <div className="border border-white p-4 text-gray-400">
-        No goals created
-      </div>
-    );
-  }
+  useEffect(() => {
+    const loadData = async () => {
+      await fetchGoals();
+      await fetchAllTrackings();
+    };
+    loadData();
+  }, [fetchGoals, fetchAllTrackings]);
 
   return (
-    <section className="border border-white">
-      <h2 className="p-4 border-b border-white text-lg font-semibold text-white">Goals</h2>
+    <div className="text-white bg-black min-h-screen font-mono">
+      <h1 className="text-2xl mb-5 font-bold border-b border-white pb-2">GOAL LIST</h1>
+      
+      {/* DATA CHECKER */}
+      <div className="mb-6 p-4 border border-blue-500 bg-blue-900/20">
+        <p>Total Trackings Found: {dayTrackings.length}</p>
+        <p>System Date (Today): {new Date().toLocaleDateString('en-CA')}</p>
+      </div>
 
-      {goals.map((goal) => {
-        const rawStatus = getTodayStatusByGoalId(goal.id);
-        const status = rawStatus ?? "empty";
+      <div className="space-y-2">
+        {goals.map((goal) => {
+          const status = getTodayStatusByGoalId(goal._id);
 
-        return (
-          <div
-            key={goal.id}
-            onClick={() => {
-              setCurrentGoal(goal.id);
-              navigate(`/calendar/${goal.id}`);
-            }}
-            // Added 'group' here
-            className="group p-4 border-b border-white last:border-b-0 cursor-pointer transition hover:bg-white"
-          >
-            <div className="flex items-center justify-between">
-              {/* Added group-hover:text-black */}
-              <span className="font-medium text-white group-hover:text-black transition-colors">
-                {goal.goalName}
-              </span>
-
-              {/* Status icon container with group-hover */}
-              <div className="text-white group-hover:text-black transition-colors">
-                <div className="flex items-center gap-2">
-                  {status === "tick" && (
-                    <>
-                      <Check size={24} strokeWidth={2} />
-                      <span className="text-sm">Completed</span>
-                    </>
-                  )}
-
-                  {status === "cross" && (
-                    <>
-                      <X size={24} strokeWidth={2} />
-                      <span className="text-sm">Not completed</span>
-                    </>
-                  )}
-
-                  {status === "empty" && (
-                    <>
-                      <Clock size={24} strokeWidth={2} />
-                      <span className="text-sm">Pending</span>
-                    </>
-                  )}
+          return (
+            <div 
+              key={goal._id} 
+              onClick={() => {
+                setCurrentGoal(goal._id);
+                navigate(`/calendar/${goal._id}`);
+              }}
+              className="p-4 border border-white hover:bg-white hover:text-black cursor-pointer transition-all"
+            >
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="text-xs opacity-70">GOAL_ID: {goal._id}</p>
+                  <p className="text-lg font-bold">{goal.goalName}</p>
+                </div>
+                
+                <div className="text-right">
+                  <p className="text-xs opacity-70">STATUS:</p>
+                  <p className={`font-black ${status === 'tick' ? 'text-green-500' : 'text-red-500'}`}>
+                    {status ? status.toUpperCase() : "EMPTY/PENDING"}
+                  </p>
                 </div>
               </div>
             </div>
-
-            {/* Added group-hover:text-black for the date */}
-            <p className="text-xs opacity-60 mt-1 text-white group-hover:text-black transition-colors">
-              Created {new Date(goal.createdAt).toLocaleDateString()}
-            </p>
-          </div>
-        );
-      })}
-    </section>
+          );
+        })}
+      </div>
+    </div>
   );
 };

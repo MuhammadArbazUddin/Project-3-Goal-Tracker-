@@ -1,4 +1,4 @@
-import { Check, X, Minus } from "lucide-react";
+import { Check, X, Clock } from "lucide-react";
 import type { DayTracking } from "../types";
 
 interface DayBoxProps {
@@ -37,15 +37,26 @@ export default function DayBox({
 
   return (
     <button
-      onClick={handleClick}
-      disabled={!isToday || !isCurrentMonth}
-      className={`aspect-square flex flex-col items-center justify-center border  transition
-        ${statusClasses}
-        ${isToday && isCurrentMonth ? "hover:bg-white hover:text-black cursor-pointer" : "opacity-40 cursor-not-allowed"}
-      `}
-    >
-      <span className="text-sm font-medium">{day}</span>
-      {/* Optional: show icon based on status */}
-    </button>
+  onClick={handleClick}
+  disabled={!isToday || !isCurrentMonth}
+  className={`relative aspect-square border transition p-1
+    ${statusClasses}
+    ${isToday && isCurrentMonth ? " cursor-pointer" : "opacity-40 cursor-not-allowed"}
+  `}
+>
+  {/* Day Number: Top Left */}
+  <span className="absolute -top-1.5 left-1 text-[30px] font-medium">
+    {day}
+  </span>
+
+  {/* Icon: Perfectly Centered */}
+  <div className="flex items-center justify-center h-full w-full">
+    {status === "tick" && <Check size={40} strokeWidth={3} />}
+    {status === "cross" && <X size={40} strokeWidth={3} />}
+    {status === "empty" && isToday && isCurrentMonth && (
+      <Clock size={40} className="opacity-50" />
+    )}
+  </div>
+</button>
   );
 }

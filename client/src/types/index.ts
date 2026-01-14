@@ -1,5 +1,5 @@
 export interface Goal {
-  id: string;
+  _id: string; // MongoDB uses _id
   goalName: string;
   createdAt: string;
 }
@@ -15,10 +15,14 @@ export interface GoalStore {
   goals: Goal[];
   currentGoal: Goal | null;
   dayTrackings: DayTracking[];
-
-  // functions
-  createGoal: (name: string) => string;
-  setCurrentGoal: (id: string) => void;
-  updateDayStatus: (date: string, status: DayTracking["status"]) => void;
+  
+  fetchGoals: () => Promise<void>;
+  createGoal: (name: string) => Promise<string | undefined>;
+  setCurrentGoal: (id: string) => Promise<void>;
+  
+  // ADD THIS LINE HERE
+  fetchAllTrackings: () => Promise<void>; 
+  
+  updateDayStatus: (date: string, status: DayTracking["status"]) => Promise<void>;
   getTodayStatusByGoalId: (goalId: string) => DayTracking["status"] | null;
 }
