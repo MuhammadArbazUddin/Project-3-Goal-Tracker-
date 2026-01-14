@@ -10,3 +10,11 @@ body {
    font-family: "Roboto Slab", serif;
    font-weight: 800;
 }
+
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+.animate-scan {
+  animation: scan 1.5s linear infinite;
+}

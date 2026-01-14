@@ -6,6 +6,22 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
   goals: [],
   currentGoal: null,
   dayTrackings: [],
+  // inside your store
+quote: "", 
+isQuoteLoading: false,
+
+fetchQuote: async (goalName: string) => {
+  set({ isQuoteLoading: true });
+  try {
+    // adding _t=${Date.now()} makes the URL unique every single millisecond
+    const { data } = await API.get<{ quote: string }>(
+      `/goals/quote?goalName=${goalName}&_t=${Date.now()}`
+    );
+    set({ quote: data.quote, isQuoteLoading: false });
+  } catch (error) {
+    set({ quote: "The best time to act is now.", isQuoteLoading: false });
+  }
+},
 
   fetchGoals: async () => {
     const { data } = await API.get<Goal[]>("/goals");

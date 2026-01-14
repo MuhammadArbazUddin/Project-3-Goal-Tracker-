@@ -10,7 +10,7 @@ const dayTrackingSchema = new mongoose.Schema({
   status: { 
     type: String, 
     enum: ["tick", "cross", "empty"], 
-    default: "empty" 
+    default: "" 
   },
 });
 
